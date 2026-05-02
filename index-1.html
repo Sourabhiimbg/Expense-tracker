@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f0e17">
+<title>Expense Tracker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #0f0e17; --card: #1a1a2e; --accent: #e94560;
+    --green: #00b894; --muted: #a7a9be; --text: #fffffe;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Georgia', serif; min-height: 100vh; padding-bottom: 90px; }
+
+  .header {
+    background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+    padding: 28px 20px 18px; text-align: center; border-bottom: 1px solid var(--accent);
+  }
+  .eyebrow { font-size: 10px; letter-spacing: 5px; color: var(--accent); text-transform: uppercase; font-family: monospace; margin-bottom: 6px; }
+  .header h1 { font-size: 24px; font-weight: normal; margin-bottom: 2px; }
+  .header p { font-size: 11px; color: var(--muted); }
+
+  .rates-bar { background: #16213e; padding: 7px 16px; display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; border-bottom: 1px solid #e9456022; }
+  .rate-item { font-size: 11px; font-family: monospace; color: var(--muted); }
+  .rate-item span { color: var(--green); }
+
+  .summary { display: flex; gap: 10px; padding: 14px 14px 0; }
+  .s-card { flex: 1; background: var(--card); border-radius: 10px; padding: 11px 10px; border: 1px solid transparent; }
+  .s-label { font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; font-family: monospace; }
+  .s-value { font-size: 14px; font-weight: bold; margin-top: 4px; font-family: monospace; }
+
+  .tabs { display: flex; padding: 12px 14px 0; gap: 2px; }
+  .tab { flex: 1; padding: 9px 8px; border: none; cursor: pointer; font-size: 12px; font-family: inherit; letter-spacing: 1px; transition: background 0.2s; text-align: center; }
+  .tab:first-child { border-radius: 8px 0 0 8px; }
+  .tab:last-child { border-radius: 0 8px 8px 0; }
+  .tab.active { background: var(--accent); color: #fff; }
+  .tab.inactive { background: var(--card); color: var(--muted); }
+
+  .panel { padding: 14px; display: none; }
+  .panel.active { display: block; }
+
+  .form-card { background: var(--card); border: 1px solid #e9456033; border-radius: 12px; padding: 16px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; font-family: monospace; margin-bottom: 6px; }
+  .field input, .field select {
+    width: 100%; background: #0f0e17; border: 1px solid #e9456044;
+    border-radius: 8px; color: var(--text); padding: 11px 12px;
+    font-size: 14px; font-family: 'Georgia', serif; outline: none;
+    appearance: none; -webkit-appearance: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23a7a9be' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  .field option { background: #1a1a2e; }
+
+  .type-toggle { display: flex; border-radius: 8px; overflow: hidden; border: 1px solid #e9456033; }
+  .type-btn { flex: 1; padding: 11px; border: none; cursor: pointer; font-size: 13px; font-family: inherit; transition: background 0.2s; }
+  .type-btn.expense { background: #e9456022; color: var(--accent); }
+  .type-btn.expense.selected { background: var(--accent); color: #fff; }
+  .type-btn.income { background: #00b89422; color: var(--green); }
+  .type-btn.income.selected { background: var(--green); color: #fff; }
+
+  .amount-row { display: flex; gap: 8px; }
+  .amount-row .cur-field { width: 95px; flex-shrink: 0; }
+  .amount-row .amt-field { flex: 1; }
+
+  .converted { font-size: 11px; color: var(--green); font-family: monospace; margin-top: 5px; min-height: 16px; }
+
+  .submit-btn { width: 100%; padding: 14px; background: var(--accent); border: none; border-radius: 10px; color: #fff; font-size: 15px; cursor: pointer; font-family: inherit; font-weight: bold; margin-top: 4px; letter-spacing: 1px; }
+  .submit-btn:active { opacity: 0.8; }
+
+  .entry-card { background: var(--card); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-start; border-left: 3px solid transparent; }
+  .entry-card.income { border-left-color: var(--green); }
+  .entry-card.expense { border-left-color: var(--accent); }
+  .entry-desc { font-size: 13px; margin-bottom: 5px; line-height: 1.4; }
+  .entry-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .entry-date { font-size: 10px; color: var(--muted); font-family: monospace; }
+  .entry-cat { font-size: 10px; background: #e9456022; color: var(--accent); padding: 1px 7px; border-radius: 3px; font-family: monospace; }
+  .entry-orig { font-size: 10px; color: #6a6c7e; font-family: monospace; margin-top: 3px; }
+  .entry-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; margin-left: 10px; }
+  .entry-amount { font-size: 14px; font-family: monospace; }
+  .entry-amount.income { color: var(--green); }
+  .entry-amount.expense { color: var(--accent); }
+  .del-btn { background: none; border: 1px solid #e9456033; color: #e9456066; cursor: pointer; font-size: 11px; padding: 3px 9px; border-radius: 4px; }
+
+  .filter-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .filter-chip { padding: 5px 12px; border-radius: 20px; border: 1px solid #e9456033; background: var(--card); color: var(--muted); font-size: 11px; cursor: pointer; font-family: monospace; }
+  .filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .empty { text-align: center; padding: 50px 20px; color: var(--muted); }
+  .empty .icon { font-size: 36px; margin-bottom: 10px; }
+
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--green); color: #fff; padding: 10px 22px; border-radius: 24px; font-size: 13px; font-family: monospace; z-index: 999; white-space: nowrap; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+
+  .export-btn { width: 100%; padding: 13px; background: var(--green); border: none; border-radius: 10px; color: #fff; font-size: 14px; cursor: pointer; font-family: inherit; font-weight: bold; margin-bottom: 14px; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="eyebrow">Personal Finance Tracker</div>
+  <h1 id="month-title">Loading...</h1>
+  <p>₹ INR &nbsp;·&nbsp; $ USD &nbsp;·&nbsp; £ GBP — auto-converted to INR</p>
+</div>
+
+<div class="rates-bar">
+  <div class="rate-item">USD → INR: <span id="rate-usd">...</span></div>
+  <div class="rate-item">GBP → INR: <span id="rate-gbp">...</span></div>
+  <div class="rate-item" id="rate-time" style="font-size:10px;color:#555"></div>
+</div>
+
+<div class="summary" id="summary" style="display:none">
+  <div class="s-card" style="border-color:#00b89444">
+    <div class="s-label">↑ Income</div>
+    <div class="s-value" id="tot-income" style="color:#00b894">₹0</div>
+  </div>
+  <div class="s-card" style="border-color:#e9456044">
+    <div class="s-label">↓ Expenses</div>
+    <div class="s-value" id="tot-expense" style="color:#e94560">₹0</div>
+  </div>
+  <div class="s-card" id="bal-card">
+    <div class="s-label">= Balance</div>
+    <div class="s-value" id="tot-balance">₹0</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" id="tab-add" onclick="switchTab('add')">＋ Add</button>
+  <button class="tab inactive" id="tab-list" onclick="switchTab('list')">📋 Entries (<span id="entry-count">0</span>)</button>
+</div>
+
+<!-- ADD PANEL -->
+<div class="panel active" id="panel-add">
+  <div class="form-card">
+
+    <div class="field">
+      <label>Type</label>
+      <div class="type-toggle">
+        <button class="type-btn expense selected" id="btn-expense" onclick="setType('expense')">▼ Expense</button>
+        <button class="type-btn income" id="btn-income" onclick="setType('income')">▲ Income</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Description</label>
+      <input type="text" id="f-desc" placeholder="e.g. Lunch, Salary, Auto fare..." />
+    </div>
+
+    <div class="amount-row">
+      <div class="field cur-field">
+        <label>Currency</label>
+        <select id="f-currency" onchange="updateConverted()">
+          <option value="INR">₹ INR</option>
+          <option value="USD">$ USD</option>
+          <option value="GBP">£ GBP</option>
+        </select>
+      </div>
+      <div class="field amt-field">
+        <label>Amount</label>
+        <input type="number" id="f-amount" placeholder="0.00" oninput="updateConverted()" min="0" step="0.01" />
+      </div>
+    </div>
+    <div class="converted" id="converted-display"></div>
+
+    <div class="field">
+      <label>Category</label>
+      <select id="f-category">
+        <option value="Food">Food</option>
+        <option value="Transport">Transport</option>
+        <option value="Salary">Salary</option>
+        <option value="Freelance">Freelance</option>
+        <option value="Utilities">Utilities</option>
+        <option value="Shopping">Shopping</option>
+        <option value="Medical">Medical</option>
+        <option value="Entertainment">Entertainment</option>
+        <option value="Rent">Rent</option>
+        <option value="Groceries">Groceries</option>
+        <option value="Miscellaneous">Miscellaneous</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Date</label>
+      <input type="date" id="f-date" />
+    </div>
+
+    <button class="submit-btn" onclick="addEntry()">＋ Add Entry</button>
+  </div>
+</div>
+
+<!-- LIST PANEL -->
+<div class="panel" id="panel-list">
+  <button class="export-btn" onclick="exportCSV()">📥 Download CSV (opens in Excel)</button>
+  <div class="filter-row">
+    <div class="filter-chip active" onclick="setFilter('all',this)">All</div>
+    <div class="filter-chip" onclick="setFilter('income',this)">Income</div>
+    <div class="filter-chip" onclick="setFilter('expense',this)">Expense</div>
+  </div>
+  <div id="entries-list"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+let entries = JSON.parse(localStorage.getItem('ft_entries') || '[]');
+let rates   = JSON.parse(localStorage.getItem('ft_rates')   || '{"usd":84,"gbp":107,"updated":""}');
+let entryType = 'expense';
+let activeFilter = 'all';
+
+(function init() {
+  const d = new Date();
+  document.getElementById('month-title').textContent = MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+  document.getElementById('f-date').value = d.toISOString().split('T')[0];
+  fetchRates();
+  render();
+})();
+
+async function fetchRates() {
+  try {
+    const [r1, r2] = await Promise.all([
+      fetch('https://api.frankfurter.app/latest?from=USD&to=INR').then(r => r.json()),
+      fetch('https://api.frankfurter.app/latest?from=GBP&to=INR').then(r => r.json())
+    ]);
+    if (r1.rates?.INR) rates.usd = parseFloat(r1.rates.INR.toFixed(2));
+    if (r2.rates?.INR) rates.gbp = parseFloat(r2.rates.INR.toFixed(2));
+    rates.updated = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    localStorage.setItem('ft_rates', JSON.stringify(rates));
+  } catch(e) {}
+  document.getElementById('rate-usd').textContent = '₹' + rates.usd;
+  document.getElementById('rate-gbp').textContent = '₹' + rates.gbp;
+  if (rates.updated) document.getElementById('rate-time').textContent = 'Live · ' + rates.updated;
+}
+
+function toINR(amount, currency) {
+  if (currency === 'USD') return parseFloat((amount * rates.usd).toFixed(2));
+  if (currency === 'GBP') return parseFloat((amount * rates.gbp).toFixed(2));
+  return parseFloat(parseFloat(amount).toFixed(2));
+}
+
+function updateConverted() {
+  const amt = parseFloat(document.getElementById('f-amount').value);
+  const cur = document.getElementById('f-currency').value;
+  const el  = document.getElementById('converted-display');
+  if (!amt || cur === 'INR') { el.textContent = ''; return; }
+  const inr = toINR(amt, cur);
+  const sym = cur === 'GBP' ? '£' : '$';
+  const rate = cur === 'GBP' ? rates.gbp : rates.usd;
+  el.textContent = sym + amt + ' × ' + rate + ' = ' + fmtINR(inr);
+}
+
+function setType(type) {
+  entryType = type;
+  document.getElementById('btn-expense').className = 'type-btn expense' + (type === 'expense' ? ' selected' : '');
+  document.getElementById('btn-income').className  = 'type-btn income'  + (type === 'income'  ? ' selected' : '');
+  const cat = document.getElementById('f-category');
+  if (type === 'income' && ['Food','Transport','Shopping','Groceries','Entertainment','Utilities','Medical','Rent'].includes(cat.value)) cat.value = 'Salary';
+  if (type === 'expense' && ['Salary','Freelance'].includes(cat.value)) cat.value = 'Food';
+}
+
+function addEntry() {
+  const desc = document.getElementById('f-desc').value.trim();
+  const amt  = parseFloat(document.getElementById('f-amount').value);
+  const cur  = document.getElementById('f-currency').value;
+  const cat  = document.getElementById('f-category').value;
+  const date = document.getElementById('f-date').value;
+
+  if (!desc) { highlight('f-desc'); showToast('Enter a description'); return; }
+  if (!amt || amt <= 0) { highlight('f-amount'); showToast('Enter a valid amount'); return; }
+  if (!date) { showToast('Select a date'); return; }
+
+  const d = new Date(date);
+  const dateStr = String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0') + '/' + d.getFullYear();
+  const amountInr = toINR(amt, cur);
+  const rateUsed  = cur === 'USD' ? rates.usd : cur === 'GBP' ? rates.gbp : null;
+
+  entries.push({ id: Date.now(), type: entryType, description: desc, category: cat, date: dateStr, currency: cur, originalAmount: amt, amount: amountInr, rateUsed });
+  save();
+
+  document.getElementById('f-desc').value = '';
+  document.getElementById('f-amount').value = '';
+  document.getElementById('f-currency').value = 'INR';
+  document.getElementById('converted-display').textContent = '';
+  document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+
+  showToast('✓ Entry added!');
+  switchTab('list');
+}
+
+function render() {
+  const income  = entries.filter(e => e.type==='income').reduce((s,e) => s+e.amount, 0);
+  const expense = entries.filter(e => e.type==='expense').reduce((s,e) => s+e.amount, 0);
+  const net = income - expense;
+  document.getElementById('entry-count').textContent = entries.length;
+
+  if (entries.length > 0) {
+    document.getElementById('summary').style.display = 'flex';
+    document.getElementById('tot-income').textContent  = fmtINR(income);
+    document.getElementById('tot-expense').textContent = fmtINR(expense);
+    const balEl = document.getElementById('tot-balance');
+    balEl.textContent = fmtINR(net);
+    balEl.style.color = net >= 0 ? '#00b894' : '#e94560';
+    document.getElementById('bal-card').style.borderColor = net >= 0 ? '#00b89444' : '#e9456044';
+  } else {
+    document.getElementById('summary').style.display = 'none';
+  }
+
+  const filtered = activeFilter === 'all' ? entries : entries.filter(e => e.type === activeFilter);
+  const list = document.getElementById('entries-list');
+  if (filtered.length === 0) { list.innerHTML = '<div class="empty"><div class="icon">📒</div><p>No entries yet.</p></div>'; return; }
+
+  list.innerHTML = [...filtered].reverse().map(e => {
+    const cur = e.currency || 'INR';
+    const sym = cur === 'GBP' ? '£' : cur === 'USD' ? '$' : '';
+    const origLine = cur !== 'INR' ? '<div class="entry-orig">' + sym + fmtNum(e.originalAmount) + ' × ' + e.rateUsed + ' = ' + fmtINR(e.amount) + '</div>' : '';
+    const curBadge = cur !== 'INR' ? '<span class="entry-cat" style="background:#0050aa22;color:#4d9fff">' + cur + '</span>' : '';
+    return '<div class="entry-card ' + e.type + '"><div style="flex:1"><div class="entry-desc">' + e.description + '</div><div class="entry-meta"><span class="entry-date">' + e.date + '</span><span class="entry-cat">' + e.category + '</span>' + curBadge + '</div>' + origLine + '</div><div class="entry-right"><div class="entry-amount ' + e.type + '">' + (e.type==='income'?'+':'-') + fmtINR(e.amount) + '</div><button class="del-btn" onclick="deleteEntry(' + e.id + ')">✕</button></div></div>';
+  }).join('');
+}
+
+function deleteEntry(id) {
+  if (!confirm('Delete this entry?')) return;
+  entries = entries.filter(e => e.id !== id);
+  save();
+}
+
+function setFilter(f, el) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function exportCSV() {
+  if (!entries.length) { showToast('No entries to export'); return; }
+  const d = new Date();
+  const income  = entries.filter(e=>e.type==='income').reduce((s,e)=>s+e.amount,0);
+  const expense = entries.filter(e=>e.type==='expense').reduce((s,e)=>s+e.amount,0);
+  const lines = [
+    'Date,Description,Category,Type,Currency,Original Amount,Rate Used,Amount (INR)',
+    ...entries.map(e => e.date + ',"' + (e.description||'').replace(/"/g,'""') + '",' + e.category + ',' + (e.type==='income'?'Income':'Expense') + ',' + (e.currency||'INR') + ',' + (e.originalAmount||e.amount) + ',' + (e.rateUsed||'') + ',' + e.amount),
+    '',',,,,,,,"Total Income",' + income,',,,,,,,"Total Expense",' + expense,',,,,,,,"Net Balance",' + (income-expense)
+  ];
+  const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'Expenses_' + MONTHS[d.getMonth()] + '_' + d.getFullYear() + '.csv';
+  a.click(); URL.revokeObjectURL(url);
+  showToast('Downloaded!');
+}
+
+function save() { localStorage.setItem('ft_entries', JSON.stringify(entries)); render(); }
+function fmtINR(n) { return '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fmtNum(n) { return Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function switchTab(tab) {
+  document.getElementById('panel-add').classList.toggle('active', tab==='add');
+  document.getElementById('panel-list').classList.toggle('active', tab==='list');
+  document.getElementById('tab-add').className  = 'tab ' + (tab==='add'  ? 'active' : 'inactive');
+  document.getElementById('tab-list').className = 'tab ' + (tab==='list' ? 'active' : 'inactive');
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function highlight(id) { const el = document.getElementById(id); el.style.borderColor='#e94560'; setTimeout(()=>el.style.borderColor='',1000); }
+</script>
+</body>
+</html>
